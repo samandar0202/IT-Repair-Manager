@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% set is_edit = edit_mode is defined and edit_mode %}
+
+{% block title %}{{ 'Edit Repair' if is_edit else 'New Repair Job' }} — IT-Repair Manager{% endblock %}
+{% block page_title %}{{ 'Edit Repair Order' if is_edit else 'New Repair Job' }}{% endblock %}
+{% block page_sub %}{{ 'Update details for #' ~ ('%04d' % repair.id) if is_edit else 'Fill in the details below to create a new repair order' }}{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+
+        <!-- Back link -->
+        <a href="{{ url_for('index') }}"
+           style="display:inline-flex;align-items:center;gap:6px;font-size:13px;
+                  color:var(--text-muted);text-decoration:none;margin-bottom:20px;">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+
+        <div class="card">
+            <div class="card-header" style="display:flex;align-items:center;gap:10px;">
+                <div style="width:32px;height:32px;background:var(--primary-light);
+                            border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                    <i class="bi bi-{{ 'pencil' if is_edit else 'plus-circle' }}"
+                       style="color:var(--primary);font-size:15px;"></i>
+                </div>
+                {{ 'Edit Repair Order' if is_edit else 'New Repair Order' }}
+            </div>
+
+            <div class="card-body" style="padding:28px;">
+                <form method="POST"
+                      action="{{ url_for('edit_repair', repair_id=repair.id) if is_edit else url_for('add_repair') }}">
+
+                    <!-- Section: Customer Info -->
+                    <div style="margin-bottom:24px;">
+                        <div style="font-size:11px;font-weight:700;color:var(--text-muted);
+                                    text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;
+                                    padding-bottom:8px;border-bottom:1px solid var(--border);">
+                            <i class="bi bi-person-circle me-1"></i> Customer Information
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">
+                                    Customer Name <span style="color:var(--danger);">*</span>
+                                </label>
+                                <input type="text" name="customer_name" class="form-control"
+                                       placeholder="e.g. John Smith"
+                                       value="{{ repair.customer_name if is_edit else form_data.get('customer_name', '') }}"
+                                       required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">
+                                    Phone Number <span style="color:var(--danger);">*</span>
+                                </label>
+                                <input type="text" name="phone_number" class="form-control"
+                                       placeholder="e.g. +1 555 123 4567"
+                                       value="{{ repair.phone_number if is_edit else form_data.get('phone_number', '') }}"
+                                       required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Device Info -->
+                    <div style="margin-bottom:24px;">
+                        <div style="font-size:11px;font-weight:700;color:var(--text-muted);
+                                    text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;
+                                    padding-bottom:8px;border-bottom:1px solid var(--border);">
+                            <i class="bi bi-phone me-1"></i> Device Information
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">
+                                    Device Model <span style="color:var(--danger);">*</span>
+                                </label>
+                                <input type="text" name="device_model" class="form-control"
+                                       placeholder="e.g. iPhone 14 Pro, Samsung Galaxy S23, Dell XPS 15…"
+                                       value="{{ repair.device_model if is_edit else form_data.get('device_model', '') }}"
+                                       required>
+                                <div class="form-hint">Include brand, model name, and variant if known.</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">
+                                    Issue Description <span style="color:var(--danger);">*</span>
+                                </label>
+                                <textarea name="issue_description" class="form-control" rows="4"
+                                          placeholder="Describe the problem clearly — e.g. 'Cracked screen, touch unresponsive on the lower half. Charging port also loose.'"
+                                          required>{{ repair.issue_description if is_edit else form_data.get('issue_description', '') }}</textarea>
+                                <div class="form-hint">Be as specific as possible to help the technician.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Job Details -->
+                    <div style="margin-bottom:28px;">
+                        <div style="font-size:11px;font-weight:700;color:var(--text-muted);
+                                    text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;
+                                    padding-bottom:8px;border-bottom:1px solid var(--border);">
+                            <i class="bi bi-wrench me-1"></i> Job Details
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Status</label>
+                                <select name="status" class="form-select">
+                                    {% set current_status = repair.status if is_edit else form_data.get('status', 'Pending') %}
+                                    <option value="Pending"     {% if current_status == 'Pending' %}selected{% endif %}>⏳ Pending</option>
+                                    <option value="In Progress" {% if current_status == 'In Progress' %}selected{% endif %}>🔄 In Progress</option>
+                                    <option value="Completed"   {% if current_status == 'Completed' %}selected{% endif %}>✅ Completed</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Assigned Technician</label>
+                                <input type="text" name="technician" class="form-control"
+                                       placeholder="e.g. Alex Johnson"
+                                       value="{{ repair.technician if is_edit and repair.technician else form_data.get('technician', '') }}">
+                                <div class="form-hint">Optional</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Estimated Cost ($)</label>
+                                <input type="number" name="estimated_cost" class="form-control"
+                                       placeholder="0.00" step="0.01" min="0"
+                                       value="{{ '%.2f'|format(repair.estimated_cost) if is_edit and repair.estimated_cost else form_data.get('estimated_cost', '') }}">
+                                <div class="form-hint">Optional</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action buttons -->
+                    <div style="display:flex;gap:10px;justify-content:flex-end;
+                                padding-top:20px;border-top:1px solid var(--border);">
+                        <a href="{{ url_for('index') }}" class="filter-btn" style="padding:10px 20px;">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn-primary-custom" style="padding:10px 24px;">
+                            <i class="bi bi-{{ 'check-lg' if is_edit else 'plus-lg' }}"></i>
+                            {{ 'Save Changes' if is_edit else 'Create Repair Order' }}
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- Required fields note -->
+        <div style="font-size:12px;color:var(--text-muted);margin-top:12px;text-align:center;">
+            <span style="color:var(--danger);">*</span> Required fields
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

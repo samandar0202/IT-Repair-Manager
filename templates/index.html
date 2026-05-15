@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — IT-Repair Manager{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}{{ repairs|length }} order{{ 's' if repairs|length != 1 }} shown{% endblock %}
+
+{% block content %}
+
+<!-- ── Stat cards ── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#eff6ff;">
+                <i class="bi bi-clipboard2-pulse" style="color:#1d4ed8;"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="color:#1d4ed8;">{{ stats.total }}</div>
+                <div class="stat-label">Total Orders</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#fff7ed;">
+                <i class="bi bi-hourglass-split" style="color:#c2410c;"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="color:#c2410c;">{{ stats.pending }}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#eff6ff;">
+                <i class="bi bi-arrow-repeat" style="color:#1a56db;"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="color:#1a56db;">{{ stats.in_progress }}</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#f0fdf4;">
+                <i class="bi bi-check-circle" style="color:#15803d;"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="color:#15803d;">{{ stats.completed }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Table card ── -->
+<div class="card">
+    <!-- Header with search + filters -->
+    <div class="card-header d-flex flex-wrap gap-3 align-items-center justify-content-between">
+        <span><i class="bi bi-list-ul me-2" style="color:var(--primary);"></i>Repair Orders</span>
+        <div class="filter-bar">
+            <!-- Search -->
+            <form method="GET" action="{{ url_for('index') }}" style="display:flex;gap:8px;align-items:center;">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="text" name="search" placeholder="Search customer, device…"
+                       class="search-input" value="{{ search_query }}">
+                <button type="submit" class="btn-icon view" title="Search">
+                    <i class="bi bi-search"></i>
+                </button>
+                {% if search_query %}
+                <a href="{{ url_for('index', status=status_filter) }}" class="btn-icon delete" title="Clear">
+                    <i class="bi bi-x"></i>
+                </a>
+                {% endif %}
+            </form>
+
+            <!-- Status filters -->
+            <a href="{{ url_for('index', search=search_query) }}"
+               class="filter-btn {% if status_filter == 'All' %}active{% endif %}">All</a>
+            <a href="{{ url_for('index', status='Pending', search=search_query) }}"
+               class="filter-btn {% if status_filter == 'Pending' %}active{% endif %}">Pending</a>
+            <a href="{{ url_for('index', status='In Progress', search=search_query) }}"
+               class="filter-btn {% if status_filter == 'In Progress' %}active{% endif %}">In Progress</a>
+            <a href="{{ url_for('index', status='Completed', search=search_query) }}"
+               class="filter-btn {% if status_filter == 'Completed' %}active{% endif %}">Completed</a>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive">
+        {% if repairs %}
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Customer</th>
+                    <th>Device</th>
+                    <th>Issue</th>
+                    <th>Status</th>
+                    <th>Technician</th>
+                    <th>Cost</th>
+                    <th>Date Added</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for repair in repairs %}
+                <tr>
+                    <td>
+                        <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text-muted);">
+                            #{{ '%04d' % repair.id }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="customer-name">{{ repair.customer_name }}</div>
+                        <div class="customer-phone">{{ repair.phone_number }}</div>
+                    </td>
+                    <td>
+                        <div class="device-model">
+                            <i class="bi bi-phone me-1" style="color:var(--text-muted);font-size:12px;"></i>
+                            {{ repair.device_model }}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="issue-text" title="{{ repair.issue_description }}">
+                            {{ repair.issue_description }}
+                        </div>
+                    </td>
+                    <td>
+                        <!-- Inline status update form -->
+                        <form method="POST"
+                              action="{{ url_for('update_status', repair_id=repair.id) }}"
+                              style="display:inline;">
+                            <select name="status" class="status-select"
+                                    onchange="this.form.submit()"
+                                    style="color:{%
+                                        if repair.status == 'Pending' %}var(--pending-text){%
+                                        elif repair.status == 'In Progress' %}var(--progress-text){%
+                                        else %}var(--done-text){% endif %};">
+                                <option value="Pending"     {% if repair.status == 'Pending' %}selected{% endif %}>⏳ Pending</option>
+                                <option value="In Progress" {% if repair.status == 'In Progress' %}selected{% endif %}>🔄 In Progress</option>
+                                <option value="Completed"   {% if repair.status == 'Completed' %}selected{% endif %}>✅ Completed</option>
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        <span style="font-size:13px;color:var(--text-muted);">
+                            {% if repair.technician %}
+                                <i class="bi bi-person me-1"></i>{{ repair.technician }}
+                            {% else %}
+                                <span style="color:#d1d5db;">—</span>
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span style="font-family:'DM Mono',monospace;font-size:12.5px;">
+                            {% if repair.estimated_cost %}
+                                ${{ '%.2f'|format(repair.estimated_cost) }}
+                            {% else %}
+                                <span style="color:#d1d5db;">—</span>
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="date-text">{{ repair.date_added.strftime('%b %d, %Y') }}</div>
+                        <div style="font-size:11px;color:#9ca3af;">{{ repair.date_added.strftime('%I:%M %p') }}</div>
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:5px;">
+                            <a href="{{ url_for('view_repair', repair_id=repair.id) }}"
+                               class="btn-icon view" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('edit_repair', repair_id=repair.id) }}"
+                               class="btn-icon edit" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <!-- Delete with confirmation -->
+                            <button type="button" class="btn-icon delete" title="Delete"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#deleteModal{{ repair.id }}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+
+                        <!-- Delete confirmation modal -->
+                        <div class="modal fade" id="deleteModal{{ repair.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content" style="border-radius:14px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
+                                    <div class="modal-header" style="border-bottom:1px solid var(--border);">
+                                        <h5 class="modal-title" style="font-size:15px;font-weight:700;">
+                                            <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>
+                                            Confirm Deletion
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body" style="font-size:13.5px;padding:20px;">
+                                        Are you sure you want to delete the repair order for
+                                        <strong>{{ repair.customer_name }}</strong>
+                                        ({{ repair.device_model }})?
+                                        <br><span style="color:var(--text-muted);font-size:12px;">This action cannot be undone.</span>
+                                    </div>
+                                    <div class="modal-footer" style="border-top:1px solid var(--border);gap:8px;">
+                                        <button class="filter-btn" data-bs-dismiss="modal">Cancel</button>
+                                        <form method="POST"
+                                              action="{{ url_for('delete_repair', repair_id=repair.id) }}">
+                                            <button type="submit"
+                                                    style="background:#ef4444;color:#fff;border:none;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">
+                                                <i class="bi bi-trash me-1"></i>Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h5>No repair orders found</h5>
+            <p>
+                {% if search_query or status_filter != 'All' %}
+                    Try adjusting your search or filter criteria.
+                {% else %}
+                    Get started by adding your first repair job.
+                {% endif %}
+            </p>
+            {% if not search_query and status_filter == 'All' %}
+            <a href="{{ url_for('add_repair') }}" class="btn-primary-custom" style="margin-top:8px;">
+                <i class="bi bi-plus-lg"></i> Add First Repair
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Footer row count -->
+    {% if repairs %}
+    <div style="padding:12px 20px;border-top:1px solid var(--border);
+                font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
+        <span>Showing <strong>{{ repairs|length }}</strong> record{{ 's' if repairs|length != 1 }}</span>
+        <span>Last updated: {{ repairs[0].date_updated.strftime('%b %d, %Y %I:%M %p') if repairs else '—' }}</span>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
