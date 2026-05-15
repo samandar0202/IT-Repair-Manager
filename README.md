@@ -1,65 +1,88 @@
-# IT-Repair Manager
-
-A professional Flask web application for tracking smartphone and IT repair shop orders.
+# IT-Repair Manager v2 — Multi-language Enterprise Edition
 
 ## Project Structure
 
 ```
-IT-Repair-Manager/
+IT-Repair-Manager-v2/
 ├── app.py
 ├── requirements.txt
-├── repairs.db          ← auto-created on first run
+├── repairs_v2.db          ← auto-created on first run
 └── templates/
-    ├── base.html
-    ├── index.html
-    ├── add_repair.html
-    └── view_repair.html
+    ├── base.html          ← sidebar, language switcher, FontAwesome
+    ├── index.html         ← dashboard with stats, search, full table
+    ├── add_repair.html    ← create + edit form (shared template)
+    └── view_repair.html   ← detail view
 ```
 
-## Setup & Run
+## Quick Start
 
-### 1. Create a virtual environment
 ```bash
 python -m venv venv
-
-# Activate on macOS/Linux:
-source venv/bin/activate
-
-# Activate on Windows:
-venv\Scripts\activate
-```
-
-### 2. Install dependencies
-```bash
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-### 3. Run the application
-```bash
 python app.py
+# → open http://127.0.0.1:5000
 ```
 
-### 4. Open in your browser
+---
+
+## How the Translation System Works (Interview Answer)
+
+**Pattern**: Dictionary-based i18n with Flask session + context_processor
+
+### The three moving parts
+
+**1. The Dictionary (`TRANSLATIONS`)**
+All translated strings live in one Python nested dict:
+```python
+TRANSLATIONS["de"]["btn_save"] = "Änderungen speichern"
+TRANSLATIONS["en"]["btn_save"] = "Save Changes"
+TRANSLATIONS["ky"]["btn_save"] = "Сактоо"
 ```
-http://127.0.0.1:5000
+No external files, no compilation step — easy to read, diff, and extend.
+
+**2. Language Selection (`@app.before_request`)**
+```python
+@app.before_request
+def set_language():
+    lang = request.args.get("lang")          # e.g. ?lang=de
+    if lang and lang in SUPPORTED_LANGS:
+        session["lang"] = lang               # stored in signed cookie
 ```
+Flask calls `before_request` hooks before *every* request.
+The user clicks a language pill → `?lang=ky` appended to the URL →
+the code stores `"ky"` in the session cookie → all future requests
+use Kyrgyz without needing `?lang=ky` in the URL again.
 
-The SQLite database (`repairs.db`) is created automatically on first launch.
+**3. Template Injection (`@app.context_processor`)**
+```python
+@app.context_processor
+def inject_translations():
+    lang = session.get("lang", "de")
+    return dict(t=TRANSLATIONS[lang], current_lang=lang, ...)
+```
+`context_processor` merges its return dict into the Jinja2 context
+before every `render_template()` call — automatically, globally.
+Templates just write `{{ t.btn_save }}` with no imports needed.
 
-## Features
+### Trade-offs vs Flask-Babel
+| | This approach | Flask-Babel |
+|---|---|---|
+| Setup | Zero extra deps | pip + pybabel CLI |
+| Plural forms | Manual | Built-in |
+| Date/number formatting | Manual | Locale-aware |
+| Best for | 2–4 languages, small teams | 5+ languages, production |
 
-| Feature | Description |
-|---|---|
-| Dashboard | Table view of all orders with live stats cards |
-| Search | Filter by customer name, device, or phone number |
-| Status Filter | Quickly view Pending / In Progress / Completed |
-| Add Repair | Form with validation to create new orders |
-| Edit Repair | Update any field on an existing order |
-| Update Status | Change status inline from the dashboard table |
-| View Detail | Full detail page for each repair order |
-| Delete | Confirmation modal before permanent deletion |
+---
 
-## Tech Stack
-- **Backend**: Python 3.10+ / Flask 3
-- **Database**: SQLite via Flask-SQLAlchemy
-- **Frontend**: Bootstrap 5.3, Bootstrap Icons, Google Fonts (DM Sans)
+## New Fields (v2)
+
+| Field | Type | Description |
+|---|---|---|
+| `device_type` | String | Smartphone / Laptop / Tablet / Other |
+| `price` | Float | Repair price in € |
+
+## Languages
+- 🇩🇪 Deutsch (default)
+- 🇬🇧 English
+- 🇰🇬 Кыргызча
